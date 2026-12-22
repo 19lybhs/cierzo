@@ -1,0 +1,36 @@
+name: Leer
+run-name: ${{ inputs.tarea }}
+
+# Los horarios no están aquí: los pone cron-job.org (ver README).
+on:
+  workflow_dispatch:
+    inputs:
+      tarea:
+        description: Qué leer
+        type: choice
+        options: [previas, onces, resultados, calendario]
+        default: previas
+      simular:
+        description: Leer sin guardar nada
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Una de cada tarea a la vez. Si llega otra mientras tanto, espera su turno.
+concurrency:
+  group: ${{ inputs.tarea }}
+
+jobs:
+  leer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v6
+      - run: python3 -m cierzo "$TAREA" $SIMULAR
+        env:
+          TAREA: ${{ inputs.tarea }}
+          SIMULAR: ${{ inputs.simular && '--simular' || '' }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
