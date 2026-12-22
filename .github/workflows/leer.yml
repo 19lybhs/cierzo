@@ -1,7 +1,7 @@
 name: Leer
 run-name: ${{ inputs.tarea }}
 
-# Los horarios no están aquí: los pone cron-job.org (ver README).
+# Los horarios no están aquí: los pone cron-job.org.
 on:
   workflow_dispatch:
     inputs:
