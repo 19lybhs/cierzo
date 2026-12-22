@@ -2,12 +2,14 @@
 
 Lee los partidos de LaLiga en ESPN y los guarda en una base de datos de Supabase. Solo necesita Python 3.12, sin instalar nada más.
 
-| Tarea | Qué trae | Cuándo conviene |
+| Tarea | Qué trae | Horario |
 |---|---|---|
 | `previas` | Últimos cinco resultados y último once de cada equipo, y las plantillas | Una vez al día, por la mañana |
 | `onces` | Los onces de los partidos que empiezan en menos de 100 minutos | Cada 10 minutos en horas de partido |
-| `resultados` | Sigue los partidos en juego, con una lectura cada 45 segundos, hasta que acaba el último | Cada 15 minutos en horas de partido |
-| `calendario` | Todos los partidos de la temporada, por si cambian de hora | Cuatro veces al día |
+| `resultados` | Sigue los partidos en juego, con una lectura cada 45 segundos, hasta que acaba el último | De reserva, sin horario |
+| `calendario` | Todos los partidos de la temporada, por si cambian de hora | De reserva, sin horario |
+
+Las dos de reserva solo hacen falta si la base de datos deja de leer los marcadores por su cuenta.
 
 Si no hay nada que leer, cada tarea acaba en unos segundos.
 
