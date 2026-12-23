@@ -7,9 +7,13 @@ from cierzo import __main__ as tareas, espn
 AHORA = datetime(2027, 1, 2, 12, 0, tzinfo=timezone.utc)
 
 
-def resumen(equipo="86", titulares=11, dibujo="4-3-3"):
+POSICIONES = "G RB LB CM CD-R CD-L RM LM F RF LF".split()
+
+
+def resumen(equipo="86", titulares=11, dibujo="4-3-3", posiciones=POSICIONES):
     return {"rosters": [{"team": {"id": equipo}, "formation": dibujo, "roster": [
-        {"starter": n <= titulares, "jersey": str(n), "formationPlace": str(n), "position": {"abbreviation": "M"},
+        {"starter": n <= titulares, "jersey": str(n), "formationPlace": str(n),
+         "position": {"abbreviation": (posiciones + ["SUB"] * 7)[n - 1]},
          "athlete": {"id": str(100 + n), "displayName": f"Jugador {n}"}} for n in range(18, 0, -1)]}]}
 
 
@@ -62,6 +66,22 @@ class Espn(unittest.TestCase):
     def test_dibujo_imposible(self):
         once = espn.once(resumen(dibujo="4-4-4"), 86)
         self.assertEqual((once["formation"], len(once["players"])), ("", 11))
+
+    def test_dibujo_que_no_cuadra_con_los_puestos(self):
+        self.assertEqual(espn.once(resumen(dibujo="3-4-3"), 86)["formation"], "")
+
+    def test_etiquetas_que_engañan(self):
+        def puestos(dibujo, etiquetas):
+            once = espn.once(resumen(dibujo=dibujo, posiciones=etiquetas.split()), 86)
+            self.assertEqual(once["formation"], dibujo)
+            return " ".join(j["position"] for j in once["players"])
+
+        self.assertEqual(puestos("4-1-3-2", "G RB LB SW CD-R CD-L RM CM CF-R CF-L LM"),
+                         "G RB LB DM CD-R CD-L RM CM CF-R CF-L LM")
+        self.assertEqual(puestos("4-4-1-1", "G RB LB CM-R CD-R CD-L RM CM-L F RCF LM"),
+                         "G RB LB CM-R CD-R CD-L RM CM-L F CF LM")
+        self.assertEqual(puestos("4-3-1-2", "G RB LB CM CD-R CD-L RM AM CF-R M LM"),
+                         "G RB LB CM CD-R CD-L RM AM CF-R CF-L LM")
 
     def test_ultimos(self):
         penaltis = evento(9, "STATUS_FINAL_PEN", ("86", "1"), ("83", "1"))
