@@ -33,9 +33,21 @@ def resumen(evento):
     return datos
 
 
+# ESPN usa unas pocas etiquetas que no dicen el puesto de verdad: SW es el pivote por
+# delante de la defensa, RCF el segundo punta y, con un 4-3-1-2, M el otro delantero.
+ETIQUETAS = {"SW": "DM", "RCF": "CF", "LCF": "CF"}
+
+
+def posicion(dibujo, puesto, etiqueta):
+    if (dibujo, puesto, etiqueta) == ("4-3-1-2", 10, "M"):
+        return "CF-L"
+    return ETIQUETAS.get(etiqueta, etiqueta)
+
+
 def once(datos, equipo):
     """Los once titulares, o None si ESPN todavía no los tiene completos."""
     lado = next((r for r in datos.get("rosters", []) if str(r["team"]["id"]) == str(equipo)), {})
+    dibujo = str(lado.get("formation") or "")
     jugadores = []
     for fila in lado.get("roster", []):
         if fila.get("starter") is not True:
@@ -45,18 +57,20 @@ def once(datos, equipo):
         if not nombre or not ficha.get("id"):
             return None
         puesto = str(fila.get("formationPlace", ""))
+        puesto = int(puesto) if puesto.isdecimal() else 0
         jugadores.append({
             "id": str(ficha["id"]), "name": nombre, "shortName": ficha.get("shortName") or nombre,
-            "place": int(puesto) if puesto.isdecimal() else 0,
+            "place": puesto,
             "jersey": str(fila.get("jersey") or ""),
-            "position": (fila.get("position") or {}).get("abbreviation", ""),
+            "position": posicion(dibujo, puesto, (fila.get("position") or {}).get("abbreviation", "")),
         })
     if len({j["id"] for j in jugadores}) != 11 or len(jugadores) != 11:
         return None
-    # Sin un dibujo coherente no se puede colocar a nadie en el campo: va la lista sola.
-    dibujo = str(lado.get("formation") or "")
+    # Sin un dibujo que cuadre con los puestos no se manda dibujo, y así nadie sale en
+    # una línea que no es la suya.
+    defensas = sum(j["position"].split("-")[0] in ("RB", "CD", "LB") for j in jugadores)
     if (re.fullmatch(r"[1-9](-[1-9])+", dibujo) and sum(map(int, dibujo.split("-"))) == 10
-            and {j["place"] for j in jugadores} == set(range(1, 12))):
+            and defensas == int(dibujo[0]) and {j["place"] for j in jugadores} == set(range(1, 12))):
         jugadores.sort(key=lambda j: j["place"])
     else:
         dibujo = ""
