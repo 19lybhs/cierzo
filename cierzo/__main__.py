@@ -12,7 +12,7 @@ from .bd import BaseDeDatos
 
 log = logging.getLogger("cierzo")
 
-PARTIDOS_POR_EQUIPO = 2                  # previas: los próximos de cada equipo
+PARTIDOS_POR_EQUIPO = 2                  # previas: los próximos de cada equipo en cada competición
 ANTES = timedelta(minutes=100)           # onces: desde cuándo se buscan
 DESPUES = timedelta(minutes=20)          # onces: hasta cuándo, por los cambios de última hora
 CADA = 45                                # resultados: segundos entre lecturas
@@ -58,7 +58,8 @@ def en_paralelo(tarea, elementos):
 def proximos(partidos, momento):
     vistos, elegidos = Counter(), []
     for p in partidos:
-        equipos = p["home"]["id"], p["away"]["id"]
+        liga = p["season"]["competition"]["espn_slug"]
+        equipos = (liga, p["home"]["id"]), (liga, p["away"]["id"])
         if p["status"] == "scheduled" and espn.hora(p["kickoff_at"]) > momento:
             if min(vistos[e] for e in equipos) < PARTIDOS_POR_EQUIPO:
                 elegidos.append(p)
