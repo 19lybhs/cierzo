@@ -25,11 +25,11 @@ def evento(i, estado="STATUS_FULL_TIME", local=("86", "2"), fuera=("83", "1"), l
                               "competitors": [lado("home", local), lado("away", fuera)]}]}
 
 
-def partido(i, local, fuera, faltan, estado="scheduled", previa=None):
+def partido(i, local, fuera, faltan, estado="scheduled", previa=None, liga="esp.1"):
     return {"id": i, "espn_event_id": 900 + i, "status": estado, "kickoff_at": (AHORA + faltan).isoformat(),
             "home": {"id": local, "espn_id": local + 80, "short_name": f"L{local}"},
             "away": {"id": fuera, "espn_id": fuera + 80, "short_name": f"V{fuera}"},
-            "season": {"id": 1, "label": "2026-27", "competition": {"espn_slug": "esp.1"}},
+            "season": {"id": 1, "label": "2026-27", "competition": {"espn_slug": liga}},
             "preview": previa and {"teams": previa}}
 
 
@@ -118,6 +118,11 @@ class Tareas(unittest.TestCase):
         self.assertEqual([p["id"] for p in tareas.proximos(dias, AHORA)], [1, 2, 3, 4])
         solos = [partido(n, 1, 2, timedelta(days=n)) for n in range(1, 5)]
         self.assertEqual([p["id"] for p in tareas.proximos(solos, AHORA)], [1, 2])
+
+    def test_proximos_cuenta_cada_competicion_aparte(self, _):
+        dias = [partido(n, 1, 2, timedelta(days=n), liga="esp.1") for n in range(1, 4)]
+        dias.append(partido(4, 1, 2, timedelta(days=4), liga="esp.super_cup"))
+        self.assertEqual([p["id"] for p in tareas.proximos(dias, AHORA)], [1, 2, 4])
 
     def test_juntar_conserva_lo_que_falta(self, _):
         p = partido(1, 6, 3, timedelta(hours=1), previa={"6": {"confirmed": "once", "recent": [1]}})
