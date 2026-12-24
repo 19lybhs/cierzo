@@ -117,11 +117,6 @@ def ultimos(equipo, temporada, cuantos=5):
     return sorted(partidos.values(), key=lambda p: p["date"], reverse=True)[:cuantos]
 
 
-def plantilla(liga, equipo):
-    fichas = descargar(f"{liga}/teams/{equipo}/roster")["athletes"]
-    return {int(f["id"]): f["displayName"] for f in fichas}
-
-
 def _estado(tipo):
     nombre = tipo.get("name", "")
     if "CANCELED" in nombre:

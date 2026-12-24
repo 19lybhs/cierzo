@@ -106,14 +106,9 @@ def previas(bd):
                for p in partidos]
     n = guardar_previas(bd, cambios, momento)
 
-    plantillas, fallos_plantilla = en_paralelo(
-        lambda e: espn.plantilla(equipos[e]["season"]["competition"]["espn_slug"], e), equipos)
-    jugadores = {i: j for plantilla in plantillas.values() for i, j in plantilla.items()}
-    bd.guardar("players", [{"espn_id": i, "name": j} for i, j in jugadores.items()], "espn_id")
-
-    log.info("%d partidos, %d previas con cambios, %d equipos con último once, %d jugadores",
-             len(partidos), n, sum("previous" in f for f in formas.values()), len(jugadores))
-    return fallos + fallos_plantilla
+    log.info("%d partidos, %d previas con cambios, %d equipos con último once",
+             len(partidos), n, sum("previous" in f for f in formas.values()))
+    return fallos
 
 
 def onces(bd):
