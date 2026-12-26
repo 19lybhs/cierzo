@@ -33,21 +33,49 @@ def resumen(evento):
     return datos
 
 
-# ESPN usa unas pocas etiquetas que no dicen el puesto de verdad: SW es el pivote por
-# delante de la defensa, RCF el segundo punta y, con un 4-3-1-2, M el otro delantero.
+# Las etiquetas de cada dibujo, del puesto 1 al 11, sacadas de 2.264 onces. Hacen falta
+# antes de empezar el partido, cuando ESPN solo dice si alguien es portero, defensa,
+# medio o delantero.
+PUESTOS = {
+    "3-1-4-2": "G RM LM CD CD-R CD-L CM-R DM CF-R CF-L CM-L",
+    "3-4-1-2": "G RM LM CD-L CD CD-R CM-R CM-L AM CF-R CF-L",
+    "3-4-2-1": "G RM LM CD-L CD CD-R CM-R CM-L F CF-R CF-L",
+    "3-4-3": "G RM LM CD-L CD CD-R CM-R CM-L F CF-R CF-L",
+    "3-5-1-1": "G RM LM CD-L CD CD-R CM-R CM-L F CF AM",
+    "3-5-2": "G RM LM CD-L CD CD-R CM-R CM-L CF-L CF-R AM",
+    "4-1-2-1-2": "G RB LB DM CD-R CD-L RM AM CF-L CF-R LM",
+    "4-1-3-2": "G RB LB DM CD-R CD-L RM CM CF-R CF-L LM",
+    "4-1-4-1": "G RB LB DM CD-R CD-L RM CM-R F CM-L LM",
+    "4-2-2-2": "G RB LB CM-R CD-R CD-L AM-R CM-L CF-L CF-R AM-L",
+    "4-2-3-1": "G RB LB LM CD-R CD-L AM-R RM F AM AM-L",
+    "4-3-1-2": "G RB LB CM CD-R CD-L RM AM CF-R CF-L LM",
+    "4-3-2-1": "G RB LB CM CD-R CD-L CM-L CM-R F CF-R CF-L",
+    "4-3-3": "G RB LB CM CD-R CD-L RM LM F RF LF",
+    "4-4-1-1": "G RB LB CM-R CD-R CD-L RM CM-L F CF LM",
+    "4-4-2": "G RB LB CM-R CD-R CD-L RM CM-L CF-L CF-R LM",
+    "4-5-1": "G RB LB CM-R CD-R CD-L RM CM-L F AM LM",
+    "5-3-2": "G RB LB CD-L CD CD-R CM-R CM CF-L CF-R CM-L",
+    "5-4-1": "G RB LB CD-L CD CD-R RM CM-R F CM-L LM",
+}
+# Con detalle, unas pocas no dicen el puesto de verdad: SW es el pivote por delante de la
+# defensa, RCF el segundo punta y M, que solo sale en el 4-3-1-2, el otro delantero.
 ETIQUETAS = {"SW": "DM", "RCF": "CF", "LCF": "CF"}
 
 
-def posicion(dibujo, puesto, etiqueta):
-    if (dibujo, puesto, etiqueta) == ("4-3-1-2", 10, "M"):
-        return "CF-L"
-    return ETIQUETAS.get(etiqueta, etiqueta)
+def etiquetar(dibujo, jugadores):
+    """Deja en cada jugador una etiqueta que dice su puesto en el campo."""
+    tabla = PUESTOS.get(dibujo, "").split()
+    sin_detalle = all(len(j["position"]) < 2 for j in jugadores)
+    for j in jugadores:
+        if tabla and 1 <= j["place"] <= 11 and (sin_detalle or j["position"] == "M"):
+            j["position"] = tabla[j["place"] - 1]
+        else:
+            j["position"] = ETIQUETAS.get(j["position"], j["position"])
 
 
 def once(datos, equipo):
     """Los once titulares, o None si ESPN todavía no los tiene completos."""
     lado = next((r for r in datos.get("rosters", []) if str(r["team"]["id"]) == str(equipo)), {})
-    dibujo = str(lado.get("formation") or "")
     jugadores = []
     for fila in lado.get("roster", []):
         if fila.get("starter") is not True:
@@ -57,15 +85,16 @@ def once(datos, equipo):
         if not nombre or not ficha.get("id"):
             return None
         puesto = str(fila.get("formationPlace", ""))
-        puesto = int(puesto) if puesto.isdecimal() else 0
         jugadores.append({
             "id": str(ficha["id"]), "name": nombre, "shortName": ficha.get("shortName") or nombre,
-            "place": puesto,
+            "place": int(puesto) if puesto.isdecimal() else 0,
             "jersey": str(fila.get("jersey") or ""),
-            "position": posicion(dibujo, puesto, (fila.get("position") or {}).get("abbreviation", "")),
+            "position": (fila.get("position") or {}).get("abbreviation", ""),
         })
     if len({j["id"] for j in jugadores}) != 11 or len(jugadores) != 11:
         return None
+    dibujo = str(lado.get("formation") or "")
+    etiquetar(dibujo, jugadores)
     # Sin un dibujo que cuadre con los puestos no se manda dibujo, y así nadie sale en
     # una línea que no es la suya.
     defensas = sum(j["position"].split("-")[0] in ("RB", "CD", "LB") for j in jugadores)
