@@ -70,6 +70,16 @@ class Espn(unittest.TestCase):
     def test_dibujo_que_no_cuadra_con_los_puestos(self):
         self.assertEqual(espn.once(resumen(dibujo="3-4-3"), 86)["formation"], "")
 
+    def test_antes_del_partido_las_etiquetas_no_traen_detalle(self):
+        for dibujo, puestos in espn.PUESTOS.items():
+            with self.subTest(dibujo):
+                simples = {"G": "G", "RB": "D", "LB": "D", "CD": "D"}
+                lineas = [simples.get(p.split("-")[0], "M") for p in puestos.split()]
+                once = espn.once(resumen(dibujo=dibujo, posiciones=lineas), 86)
+                self.assertEqual((once["formation"], [j["position"] for j in once["players"]]), (dibujo, puestos.split()))
+        raro = espn.once(resumen(dibujo="2-4-4", posiciones="G D D M M M M F F F F".split()), 86)
+        self.assertEqual((raro["formation"], len(raro["players"])), ("", 11))
+
     def test_etiquetas_que_engañan(self):
         def puestos(dibujo, etiquetas):
             once = espn.once(resumen(dibujo=dibujo, posiciones=etiquetas.split()), 86)
