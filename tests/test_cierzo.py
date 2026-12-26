@@ -75,8 +75,10 @@ class Espn(unittest.TestCase):
             with self.subTest(dibujo):
                 simples = {"G": "G", "RB": "D", "LB": "D", "CD": "D"}
                 lineas = [simples.get(p.split("-")[0], "M") for p in puestos.split()]
-                once = espn.once(resumen(dibujo=dibujo, posiciones=lineas), 86)
-                self.assertEqual((once["formation"], [j["position"] for j in once["players"]]), (dibujo, puestos.split()))
+                for etiquetas in (lineas, ["SUB"] * 11):
+                    once = espn.once(resumen(dibujo=dibujo, posiciones=etiquetas), 86)
+                    self.assertEqual((once["formation"], [j["position"] for j in once["players"]]),
+                                     (dibujo, puestos.split()))
         raro = espn.once(resumen(dibujo="2-4-4", posiciones="G D D M M M M F F F F".split()), 86)
         self.assertEqual((raro["formation"], len(raro["players"])), ("", 11))
 

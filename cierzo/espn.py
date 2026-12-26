@@ -35,7 +35,7 @@ def resumen(evento):
 
 # Las etiquetas de cada dibujo, del puesto 1 al 11, sacadas de 2.264 onces. Hacen falta
 # antes de empezar el partido, cuando ESPN solo dice si alguien es portero, defensa,
-# medio o delantero.
+# medio o delantero, o pone a los once como suplentes.
 PUESTOS = {
     "3-1-4-2": "G RM LM CD CD-R CD-L CM-R DM CF-R CF-L CM-L",
     "3-4-1-2": "G RM LM CD-L CD CD-R CM-R CM-L AM CF-R CF-L",
@@ -57,17 +57,17 @@ PUESTOS = {
     "5-3-2": "G RB LB CD-L CD CD-R CM-R CM CF-L CF-R CM-L",
     "5-4-1": "G RB LB CD-L CD CD-R RM CM-R F CM-L LM",
 }
+SIN_DETALLE = ("", "G", "D", "M", "F", "SUB")
 # Con detalle, unas pocas no dicen el puesto de verdad: SW es el pivote por delante de la
-# defensa, RCF el segundo punta y M, que solo sale en el 4-3-1-2, el otro delantero.
+# defensa y RCF el segundo punta.
 ETIQUETAS = {"SW": "DM", "RCF": "CF", "LCF": "CF"}
 
 
 def etiquetar(dibujo, jugadores):
     """Deja en cada jugador una etiqueta que dice su puesto en el campo."""
     tabla = PUESTOS.get(dibujo, "").split()
-    sin_detalle = all(len(j["position"]) < 2 for j in jugadores)
     for j in jugadores:
-        if tabla and 1 <= j["place"] <= 11 and (sin_detalle or j["position"] == "M"):
+        if tabla and 1 <= j["place"] <= 11 and j["position"] in SIN_DETALLE:
             j["position"] = tabla[j["place"] - 1]
         else:
             j["position"] = ETIQUETAS.get(j["position"], j["position"])
